@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Orbit,
   Footprints,
+  Plane,
   Sun,
   Sunset,
   Moon,
@@ -51,6 +52,10 @@ export function ControlDock() {
   const setCameraMode = useSceneStore((s) => s.setCameraMode);
   const autoWalk = useSceneStore((s) => s.autoWalk);
   const setAutoWalk = useSceneStore((s) => s.setAutoWalk);
+  const dronePlaying = useSceneStore((s) => s.dronePlaying);
+  const setDronePlaying = useSceneStore((s) => s.setDronePlaying);
+  const droneAltitude = useSceneStore((s) => s.droneAltitude);
+  const setDroneAltitude = useSceneStore((s) => s.setDroneAltitude);
   const cameraPreset = useSceneStore((s) => s.cameraPreset);
   const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
   const walkHint = useSceneStore((s) => s.walkHint);
@@ -81,9 +86,9 @@ export function ControlDock() {
     if (next !== 1) setWalkHint(null);
   };
 
-  const handleModeSelect = (next: "orbit" | "walk") => {
+  const handleModeSelect = (next: "orbit" | "walk" | "drone") => {
     setCameraMode(next);
-    if (next === "orbit") {
+    if (next !== "walk") {
       setAutoWalk(false);
       setWalkHint(null);
     }
@@ -135,16 +140,16 @@ export function ControlDock() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 320, damping: 30 }}
-        className="pointer-events-auto glass-panel-strong flex max-w-[960px] flex-col gap-2.5 rounded-3xl px-3.5 py-3"
+        className="pointer-events-auto glass-panel-strong flex max-w-[1060px] flex-col gap-2.5 rounded-3xl px-3.5 py-3"
       >
         {/* Row 1: Camera Mode | Construction Stage Pills | Time of Day */}
         <div className="flex items-center justify-between gap-3">
-          {/* Orbit 360° / Walk Mode Segmented Toggle */}
+          {/* Orbit 360° / Walk Mode / Drone Orbit Segmented Toggle */}
           <div className="flex items-center rounded-2xl border border-amber-300/20 bg-black/25 p-1">
             <button
               type="button"
               onClick={() => handleModeSelect("orbit")}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition whitespace-nowrap ${
                 cameraMode === "orbit"
                   ? "bg-amber-400/90 text-[#121614] shadow-sm"
                   : "text-[#f5efe2]/80 hover:text-amber-100"
@@ -156,7 +161,7 @@ export function ControlDock() {
             <button
               type="button"
               onClick={() => handleModeSelect("walk")}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition whitespace-nowrap ${
                 cameraMode === "walk"
                   ? "bg-amber-400/90 text-[#121614] shadow-sm"
                   : "text-[#f5efe2]/80 hover:text-amber-100"
@@ -164,6 +169,18 @@ export function ControlDock() {
             >
               <Footprints className="h-3.5 w-3.5" />
               <span>{t.walkMode.walkLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeSelect("drone")}
+              className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition whitespace-nowrap ${
+                cameraMode === "drone"
+                  ? "bg-amber-400/90 text-[#121614] shadow-sm"
+                  : "text-[#f5efe2]/80 hover:text-amber-100"
+              }`}
+            >
+              <Plane className="h-3.5 w-3.5" />
+              <span>{t.droneMode.droneLabel}</span>
             </button>
           </div>
 
@@ -292,7 +309,7 @@ export function ControlDock() {
                 );
               })}
             </motion.div>
-          ) : (
+          ) : cameraMode === "walk" ? (
             <motion.div
               key="walk-controls-row"
               initial={{ opacity: 0, y: 4 }}
@@ -322,6 +339,55 @@ export function ControlDock() {
 
               <p className="text-[11px] tracking-wide text-[#f5efe2]/70">
                 {t.walkMode.hintDesktop}
+              </p>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="drone-controls-row"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+              className="flex items-center justify-between gap-3 px-1"
+            >
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDronePlaying(!dronePlaying)}
+                  className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition active:scale-95 ${
+                    dronePlaying
+                      ? "border-amber-200/80 bg-amber-400/90 text-[#121614]"
+                      : "border-amber-300/35 bg-amber-300/15 text-amber-100 hover:bg-amber-300/25"
+                  }`}
+                >
+                  {dronePlaying ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {dronePlaying ? t.droneMode.pause : t.droneMode.resume}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDroneAltitude(droneAltitude === "high" ? "low" : "high")
+                  }
+                  className="flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-white/[0.06] px-3 py-1 text-xs font-medium text-amber-100 transition hover:bg-amber-300/20 active:scale-95"
+                >
+                  <Mountain className="h-3.5 w-3.5 text-amber-300" />
+                  <span>
+                    {droneAltitude === "high"
+                      ? t.droneMode.altHigh
+                      : t.droneMode.altLow}
+                  </span>
+                </button>
+              </div>
+
+              <p className="text-[11px] tracking-wide text-[#f5efe2]/70">
+                {t.droneMode.hint}
               </p>
             </motion.div>
           )}

@@ -115,6 +115,11 @@ export function CameraRigAndWalkMode() {
   const lookEuler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
   const targetVec = useRef(new THREE.Vector3());
 
+  // Mutable drone orbit refs (zero React re-renders inside useFrame)
+  const droneAngleRef = useRef(-0.55);
+  const droneLookVec = useRef(new THREE.Vector3(0, 4.8, -13.5));
+  const droneTargetLook = useRef(new THREE.Vector3(0, 4.8, -13.5));
+
   const showBlockedHint = (reason?: 'stage1' | 'unpaved') => {
     if (!reason) {
       lastBlockedRef.current = null;
@@ -144,7 +149,7 @@ export function CameraRigAndWalkMode() {
     };
   }, []);
 
-  // Enter / exit Walk mode initialization — snap cleanly with zero Orbit momentum
+  // Enter / exit Walk or Drone mode initialization — snap cleanly with zero Orbit momentum
   useEffect(() => {
     if (cameraMode === 'walk') {
       walkPosRef.current = { x: WALK_START_X, z: WALK_START_Z };
@@ -162,6 +167,25 @@ export function CameraRigAndWalkMode() {
       camera.position.set(WALK_START_X, startY, WALK_START_Z);
       lookEuler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
       camera.quaternion.setFromEuler(lookEuler.current);
+    } else if (cameraMode === 'drone') {
+      droneAngleRef.current = -0.55;
+      const alt = useSceneStore.getState().droneAltitude;
+      const rx = alt === 'high' ? 26 : 18.5;
+      const rz = alt === 'high' ? 32 : 24;
+      const baseY = alt === 'high' ? 14.5 : 7.2;
+      const swayY = alt === 'high' ? 3.0 : 1.6;
+      const angle = droneAngleRef.current;
+      droneLookVec.current.set(0, alt === 'high' ? 4.8 : 5.4, alt === 'high' ? -13.5 : -14.8);
+      camera.position.set(
+        Math.sin(angle) * rx,
+        baseY + Math.sin(angle * 2) * swayY,
+        -4.5 + Math.cos(angle) * rz
+      );
+      camera.lookAt(droneLookVec.current);
+      useSceneStore.getState().setAutoWalk(false);
+      useSceneStore.getState().setWalkTarget(null);
+      useSceneStore.getState().setWalkHint(null);
+      useSceneStore.getState().setJoystick({ x: 0, y: 0 });
     } else {
       useSceneStore.getState().setAutoWalk(false);
       useSceneStore.getState().setWalkTarget(null);
@@ -169,6 +193,43 @@ export function CameraRigAndWalkMode() {
       useSceneStore.getState().setJoystick({ x: 0, y: 0 });
     }
   }, [cameraMode, camera]);
+
+  // Pointer drag listener to scrub angle smoothly during Drone Mode
+  useEffect(() => {
+    if (cameraMode !== 'drone') return;
+    const dom = gl.domElement;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      draggingRef.current = true;
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!draggingRef.current) return;
+      const dx = e.clientX - lastPointerRef.current.x;
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      const sensitivity = e.pointerType === 'touch' ? 0.0065 : 0.0048;
+      droneAngleRef.current -= dx * sensitivity;
+    };
+
+    const onPointerUp = () => {
+      draggingRef.current = false;
+    };
+
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+
+    return () => {
+      dom.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      draggingRef.current = false;
+    };
+  }, [cameraMode, gl]);
 
   // Reset guided tour index whenever autoWalk is toggled on
   useEffect(() => {
@@ -284,10 +345,37 @@ export function CameraRigAndWalkMode() {
   }, [cameraMode, gl]);
 
   useFrame((_, rawDelta) => {
-    if (cameraMode !== 'walk') return;
-
     const dt = Math.min(rawDelta, 0.05);
     const state = useSceneStore.getState();
+
+    // Cinematic 360° Drone Fly-Around Mode
+    if (cameraMode === 'drone') {
+      if (state.dronePlaying && !draggingRef.current) {
+        droneAngleRef.current += dt * 0.22;
+      }
+      const isHigh = state.droneAltitude === 'high';
+      const rx = isHigh ? 26 : 18.5;
+      const rz = isHigh ? 32 : 24;
+      const baseY = isHigh ? 14.5 : 7.2;
+      const swayY = isHigh ? 3.0 : 1.6;
+      const angle = droneAngleRef.current;
+
+      targetVec.current.set(
+        Math.sin(angle) * rx,
+        baseY + Math.sin(angle * 2) * swayY,
+        -4.5 + Math.cos(angle) * rz
+      );
+      droneTargetLook.current.set(0, isHigh ? 4.8 : 5.4, isHigh ? -13.5 : -14.8);
+
+      const droneAlpha = 1 - Math.exp(-4.5 * dt);
+      camera.position.lerp(targetVec.current, droneAlpha);
+      droneLookVec.current.lerp(droneTargetLook.current, droneAlpha);
+      camera.lookAt(droneLookVec.current);
+      return;
+    }
+
+    if (cameraMode !== 'walk') return;
+
     const { x: curX, z: curZ } = walkPosRef.current;
 
     let moving = false;

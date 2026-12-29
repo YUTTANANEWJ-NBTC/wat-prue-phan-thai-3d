@@ -8,6 +8,10 @@ export interface HongsaLampPostProps {
   rotationY?: number;
   lit: boolean;
   castLocalLight?: boolean;
+  brightnessTier?: 'walkway' | 'shoreline';
+  lightIntensity?: number;
+  lightDistance?: number;
+  lightDecay?: number;
 }
 
 interface SharedLampAssets {
@@ -33,7 +37,8 @@ interface SharedLampAssets {
   bronzeMat: THREE.MeshStandardMaterial;
   antiqueGoldMat: THREE.MeshStandardMaterial;
   brightGoldMat: THREE.MeshStandardMaterial;
-  lanternLitMat: THREE.MeshStandardMaterial;
+  lanternLitWalkwayMat: THREE.MeshStandardMaterial;
+  lanternLitShoreMat: THREE.MeshStandardMaterial;
   lanternUnlitMat: THREE.MeshStandardMaterial;
 }
 
@@ -305,12 +310,23 @@ function getSharedLampAssets(): SharedLampAssets {
     roughness: 0.22,
   });
 
-  const lanternLitMat = new THREE.MeshStandardMaterial({
-    color: '#fff4dc',
-    emissive: '#ffbd59',
-    emissiveIntensity: 1.45,
-    roughness: 0.35,
+  // +100% brighter glow for walkway/platform Hongsa lanterns
+  const lanternLitWalkwayMat = new THREE.MeshStandardMaterial({
+    color: '#fff6e0',
+    emissive: '#ffbf5c',
+    emissiveIntensity: 2.6,
+    roughness: 0.3,
     metalness: 0.04,
+    toneMapped: false,
+  });
+
+  // +300% brighter glow for pond-edge shoreline Hongsa lanterns
+  const lanternLitShoreMat = new THREE.MeshStandardMaterial({
+    color: '#fffaf0',
+    emissive: '#ffc96e',
+    emissiveIntensity: 4.2,
+    roughness: 0.25,
+    metalness: 0.02,
     toneMapped: false,
   });
 
@@ -347,7 +363,8 @@ function getSharedLampAssets(): SharedLampAssets {
     bronzeMat,
     antiqueGoldMat,
     brightGoldMat,
-    lanternLitMat,
+    lanternLitWalkwayMat,
+    lanternLitShoreMat,
     lanternUnlitMat,
   };
 
@@ -359,8 +376,17 @@ export function HongsaLampPost({
   rotationY = 0,
   lit,
   castLocalLight = false,
+  brightnessTier = 'walkway',
+  lightIntensity,
+  lightDistance,
+  lightDecay,
 }: HongsaLampPostProps) {
   const assets = useMemo(() => getSharedLampAssets(), []);
+  const isShoreline = brightnessTier === 'shoreline';
+  const resolvedLitMat = isShoreline ? assets.lanternLitShoreMat : assets.lanternLitWalkwayMat;
+  const resolvedIntensity = lightIntensity ?? (isShoreline ? 23.2 : 11.6);
+  const resolvedDistance = lightDistance ?? (isShoreline ? 26 : 16);
+  const resolvedDecay = lightDecay ?? (isShoreline ? 1.6 : 1.75);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} name="hongsa-lamp-post">
@@ -471,7 +497,7 @@ export function HongsaLampPost({
         />
         <mesh
           geometry={assets.lanternGlobeGeo}
-          material={lit ? assets.lanternLitMat : assets.lanternUnlitMat}
+          material={lit ? resolvedLitMat : assets.lanternUnlitMat}
           position={[0.59, 2.78, 0]}
         />
         <mesh
@@ -481,14 +507,14 @@ export function HongsaLampPost({
         />
       </group>
 
-      {/* Optional localized warm light strictly gated for mobile GPU efficiency */}
+      {/* Optional localized warm light gated for mobile GPU efficiency */}
       {lit && castLocalLight && (
         <pointLight
           position={[0.59, 2.74, 0]}
           color="#ffbf69"
-          intensity={5.8}
-          distance={10.5}
-          decay={2}
+          intensity={resolvedIntensity}
+          distance={resolvedDistance}
+          decay={resolvedDecay}
           castShadow={false}
         />
       )}

@@ -784,7 +784,7 @@ export function BridgeAndPlatform({
             </group>
           </group>
 
-          {/* 7 pairs of Golden Hongsa Lamp Posts along bridge (A2.jpg) */}
+          {/* 7 pairs of Golden Hongsa Lamp Posts along bridge (+100% walkway brightness) */}
           <group name="bridge-hongsa-lamps">
             {BRIDGE_LAMP_Z.map((lz, idx) => (
               <group key={`lamp-pair-${lz}`}>
@@ -792,25 +792,28 @@ export function BridgeAndPlatform({
                   position={[-1.78, BRIDGE_DECK_Y, lz]}
                   rotationY={0}
                   lit={lampsLit}
-                  castLocalLight={lampsLit && idx === 1}
+                  brightnessTier="walkway"
+                  castLocalLight={lampsLit && (idx === 0 || idx === 3 || idx === 6)}
                 />
                 <HongsaLampPost
                   position={[1.78, BRIDGE_DECK_Y, lz]}
                   rotationY={Math.PI}
                   lit={lampsLit}
-                  castLocalLight={lampsLit && idx === 4}
+                  brightnessTier="walkway"
+                  castLocalLight={lampsLit && (idx === 1 || idx === 4)}
                 />
               </group>
             ))}
 
-            {/* 4 Hongsa lamps around raised platform perimeter (y = 2.45) */}
+            {/* 4 Hongsa lamps around raised platform perimeter (y = 2.45, +100% brightness) */}
             {PLATFORM_LAMP_POS.map((lp, idx) => (
               <HongsaLampPost
                 key={`plat-lamp-${idx}`}
                 position={[lp.x, PLATFORM_DECK_Y, lp.z]}
                 rotationY={lp.rotY}
                 lit={lampsLit}
-                castLocalLight={lampsLit && lp.light}
+                brightnessTier="walkway"
+                castLocalLight={lampsLit && (resolvedQuality === 'high' || lp.light)}
               />
             ))}
           </group>

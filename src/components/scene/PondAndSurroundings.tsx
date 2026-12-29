@@ -346,11 +346,14 @@ export function PondAndSurroundings({
         <meshStandardMaterial map={concreteTex} color="#c5c1b8" roughness={0.88} />
       </mesh>
 
-      {/* Shoreline concrete posts on both banks (A1.jpg) + Stage 3 shoreline Hongsa lamps (A2.jpg) */}
-      {SHORELINE_POST_Z.map((pz) => (
+      {/* Shoreline concrete posts on both banks (A1.jpg) + Stage 3 shoreline Hongsa lamps (+300% brightness) */}
+      {SHORELINE_POST_Z.map((pz, idx) => (
         <group key={`shore-pair-${pz}`}>
           {([-1, 1] as const).map((side) => {
             const px = side * 14.35;
+            const castShoreLight =
+              lampsLit &&
+              (resolvedQuality === 'high' || (side === -1 ? idx % 2 === 0 : idx % 2 === 1));
             return (
               <group key={`shore-${side}-${pz}`} position={[px, 0, pz]}>
                 <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
@@ -362,7 +365,8 @@ export function PondAndSurroundings({
                     position={[0, 1.7, 0]}
                     rotationY={side === -1 ? 0 : Math.PI}
                     lit={lampsLit}
-                    castLocalLight={false}
+                    brightnessTier="shoreline"
+                    castLocalLight={castShoreLight}
                   />
                 )}
               </group>

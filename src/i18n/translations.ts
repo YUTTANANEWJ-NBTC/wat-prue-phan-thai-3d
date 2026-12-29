@@ -59,6 +59,15 @@ export interface SiteTranslation {
     exitWalk: string;
     circumambulateHint: string;
   };
+  droneMode: {
+    droneLabel: string;
+    droneShort: string;
+    pause: string;
+    resume: string;
+    altHigh: string;
+    altLow: string;
+    hint: string;
+  };
   quality: Record<QualitySetting, string> & {
     sectionTitle: string;
     currentLabel: string;
@@ -179,6 +188,15 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
       blockedUnpaved: 'สิ้นสุดช่วงที่ปูแผ่นพื้นแล้ว — ปรับแถบช่องเพื่อดูความคืบหน้า',
       exitWalk: 'กลับโหมดหมุนชม',
       circumambulateHint: 'สามารถเดินประทักษิณรอบฐานพระได้ครบ 360 องศา',
+    },
+    droneMode: {
+      droneLabel: 'โดรนบินวน',
+      droneShort: 'โดรน',
+      pause: 'หยุดบิน',
+      resume: 'บินต่อ',
+      altHigh: 'บินสูงมุมกว้าง',
+      altLow: 'บินต่ำใกล้พระ',
+      hint: 'กล้องโดรนกำลังบินวน 360° รอบองค์พระกลางน้ำ (ลากเพื่อหมุนมุมได้)',
     },
     quality: {
       sectionTitle: 'คุณภาพภาพ',
@@ -328,6 +346,15 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
       blockedUnpaved: 'End of paved bays — adjust the bay slider to continue',
       exitWalk: 'Exit Walk Mode',
       circumambulateHint: 'Walk 360° around the statue pedestal on the platform',
+    },
+    droneMode: {
+      droneLabel: 'Drone Orbit',
+      droneShort: 'Drone',
+      pause: 'Pause',
+      resume: 'Resume',
+      altHigh: 'High Wide',
+      altLow: 'Low Close',
+      hint: 'Cinematic 360° drone flyover around the Water Buddha (drag to scrub angle)',
     },
     quality: {
       sectionTitle: 'Graphics Quality',

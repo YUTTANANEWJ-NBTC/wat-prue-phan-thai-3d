@@ -3,7 +3,8 @@ import { create } from 'zustand';
 export type Language = 'th' | 'en';
 export type ConstructionStage = 1 | 2 | 3;
 export type TimeOfDay = 'day' | 'sunset' | 'night';
-export type CameraMode = 'orbit' | 'walk';
+export type CameraMode = 'orbit' | 'walk' | 'drone';
+export type DroneAltitude = 'low' | 'high';
 export type CameraPreset = 'overview' | 'bridge' | 'statue' | 'aerial';
 export type QualitySetting = 'auto' | 'high' | 'low';
 export type ResolvedQuality = 'high' | 'low';
@@ -32,6 +33,12 @@ export interface SceneState {
 
   autoWalk: boolean;
   setAutoWalk: (autoWalk: boolean) => void;
+
+  dronePlaying: boolean;
+  setDronePlaying: (dronePlaying: boolean) => void;
+
+  droneAltitude: DroneAltitude;
+  setDroneAltitude: (droneAltitude: DroneAltitude) => void;
 
   cameraPreset: CameraPreset;
   cameraTrigger: number;
@@ -86,13 +93,21 @@ export const useSceneStore = create<SceneState>((set) => ({
   setCameraMode: (cameraMode) =>
     set((state) => ({
       cameraMode,
-      autoWalk: cameraMode === 'orbit' ? false : state.autoWalk,
-      walkTarget: cameraMode === 'orbit' ? null : state.walkTarget,
-      walkHint: cameraMode === 'orbit' ? null : state.walkHint,
+      autoWalk: cameraMode === 'walk' ? state.autoWalk : false,
+      dronePlaying: cameraMode === 'drone' ? true : state.dronePlaying,
+      walkTarget: cameraMode === 'walk' ? state.walkTarget : null,
+      walkHint: cameraMode === 'walk' ? state.walkHint : null,
+      infoOpen: cameraMode === 'drone' ? false : state.infoOpen,
     })),
 
   autoWalk: false,
   setAutoWalk: (autoWalk) => set({ autoWalk }),
+
+  dronePlaying: true,
+  setDronePlaying: (dronePlaying) => set({ dronePlaying }),
+
+  droneAltitude: 'high',
+  setDroneAltitude: (droneAltitude) => set({ droneAltitude }),
 
   cameraPreset: 'bridge',
   cameraTrigger: 0,

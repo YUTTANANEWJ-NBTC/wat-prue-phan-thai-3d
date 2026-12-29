@@ -14,7 +14,7 @@ export function HotspotPins() {
   const lang = useSceneStore((s) => s.lang);
   const stage = useSceneStore((s) => s.stage);
 
-  const isHidden = cameraMode === 'walk' || !showHotspots;
+  const isHidden = cameraMode !== 'orbit' || !showHotspots;
   const hotspotCopy = TRANSLATIONS[lang].hotspots;
 
   // Keep <Html> portals always mounted to avoid React 19 + Drei removeChild errors on unmount

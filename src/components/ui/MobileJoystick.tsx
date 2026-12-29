@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Orbit, Pause, Play, AlertCircle, ArrowRight } from "lucide-react";
+import { Orbit, Pause, Play, AlertCircle, ArrowRight, Mountain } from "lucide-react";
 import { useSceneStore } from "@/store/useSceneStore";
 import { TRANSLATIONS } from "@/i18n/translations";
 
@@ -13,6 +13,10 @@ export function MobileJoystick() {
   const lang = useSceneStore((s) => s.lang);
   const autoWalk = useSceneStore((s) => s.autoWalk);
   const setAutoWalk = useSceneStore((s) => s.setAutoWalk);
+  const dronePlaying = useSceneStore((s) => s.dronePlaying);
+  const setDronePlaying = useSceneStore((s) => s.setDronePlaying);
+  const droneAltitude = useSceneStore((s) => s.droneAltitude);
+  const setDroneAltitude = useSceneStore((s) => s.setDroneAltitude);
   const setCameraMode = useSceneStore((s) => s.setCameraMode);
   const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
   const setJoystick = useSceneStore((s) => s.setJoystick);
@@ -201,6 +205,62 @@ export function MobileJoystick() {
               </button>
             </div>
           </div>
+        </motion.div>
+      )}
+
+      {cameraMode === "drone" && (
+        <motion.div
+          key="mobile-drone-controls"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: 0.22 }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center justify-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setDronePlaying(!dronePlaying)}
+            className={`pointer-events-auto flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-semibold shadow-lg transition active:scale-95 ${
+              dronePlaying
+                ? "bg-amber-400/95 text-[#121614] border border-amber-200/70"
+                : "glass-panel text-[#f5efe2]"
+            }`}
+          >
+            {dronePlaying ? (
+              <Pause className="h-3.5 w-3.5" />
+            ) : (
+              <Play className="h-3.5 w-3.5" />
+            )}
+            <span>{dronePlaying ? t.droneMode.pause : t.droneMode.resume}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setDroneAltitude(droneAltitude === "high" ? "low" : "high")
+            }
+            className="pointer-events-auto glass-panel flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-medium text-amber-100 transition active:scale-95"
+          >
+            <Mountain className="h-3.5 w-3.5 text-amber-300" />
+            <span>
+              {droneAltitude === "high"
+                ? lang === "th"
+                  ? "บินสูง"
+                  : "High"
+                : lang === "th"
+                  ? "บินต่ำ"
+                  : "Low"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExitWalk}
+            className="pointer-events-auto glass-panel flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-medium text-amber-200 transition active:scale-95"
+          >
+            <Orbit className="h-3.5 w-3.5" />
+            <span>360°</span>
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

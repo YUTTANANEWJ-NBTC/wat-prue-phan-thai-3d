@@ -10,6 +10,7 @@ import {
   Moon,
   Orbit,
   Footprints,
+  Plane,
   Globe,
 } from "lucide-react";
 import {
@@ -60,6 +61,15 @@ export function HeaderOverlay() {
       setWalkHint(null);
     } else {
       setCameraMode("walk");
+      setInfoOpen(false);
+    }
+  };
+
+  const toggleDroneMode = () => {
+    if (cameraMode === "drone") {
+      setCameraMode("orbit");
+    } else {
+      setCameraMode("drone");
       setInfoOpen(false);
     }
   };
@@ -215,6 +225,21 @@ export function HeaderOverlay() {
                 <span>{lang === "th" ? "เดินชม" : "Walk"}</span>
               </>
             )}
+          </button>
+
+          {/* Drone Orbit Toggle Pill */}
+          <button
+            type="button"
+            onClick={toggleDroneMode}
+            className={`flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition active:scale-95 ${
+              cameraMode === "drone"
+                ? "bg-amber-400/95 border-amber-200/80 text-[#121614]"
+                : "glass-panel border-amber-300/30 text-amber-100"
+            }`}
+            aria-label={t.droneMode.droneLabel}
+          >
+            <Plane className="h-3 w-3" />
+            <span>{t.droneMode.droneShort}</span>
           </button>
 
           {/* TH / EN */}
