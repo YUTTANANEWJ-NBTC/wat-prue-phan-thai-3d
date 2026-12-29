@@ -69,6 +69,8 @@ function SceneLoadingOverlay() {
   );
 }
 
+const STATUE_GLB_URL = `${(process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '')}/models/phra-nak-prok.glb`;
+
 function TempleSceneContents() {
   const stage = useSceneStore((s) => s.stage);
   const pavedBays = useSceneStore((s) => s.pavedBays);
@@ -92,7 +94,11 @@ function TempleSceneContents() {
       />
       <ScaleFigures stage={stage} pavedBays={pavedBays} visible={showPeople} />
       <group position={[SITE.STATUE.x, SITE.STATUE.y, SITE.STATUE.z]}>
-        <PhraNakProkStatue timeOfDay={timeOfDay} visible={stage === 3} />
+        <PhraNakProkStatue
+          timeOfDay={timeOfDay}
+          visible={stage === 3}
+          glbUrl={STATUE_GLB_URL}
+        />
       </group>
       <HotspotPins />
       <CameraRigAndWalkMode />

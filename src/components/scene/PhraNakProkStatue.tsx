@@ -1893,7 +1893,56 @@ function ProceduralPhraNakProk({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Public Component (Optional GLB Hot-Swap + Procedural Default)             */
+/*  Shared Architectural Uplights (used by both GLB and procedural statue)    */
+/* -------------------------------------------------------------------------- */
+
+const UPLIGHT_POSITIONS: Array<[number, number, number]> = [
+  [-2.05, 0, 2.38],
+  [2.05, 0, 2.38],
+  [-2.95, 0, 0.28],
+  [2.95, 0, 0.28],
+];
+
+function StatueUplights({ timeOfDay }: { timeOfDay: TimeOfDay }) {
+  const isNight = timeOfDay === 'night';
+  const isSunset = timeOfDay === 'sunset';
+  const uplightIntensity = isNight ? 20 : isSunset ? 12 : 2.6;
+  const uplightColor = isNight ? '#ffcf86' : isSunset ? '#ffc475' : '#fff1d6';
+  const lensEmissive = isNight ? 1.85 : isSunset ? 1.25 : 0.12;
+
+  return (
+    <group name="statue-uplights-glb">
+      {UPLIGHT_POSITIONS.map((pos, idx) => (
+        <group key={idx} position={pos}>
+          <mesh position={[0, 0.09, 0]} castShadow>
+            <cylinderGeometry args={[0.095, 0.115, 0.18, 12]} />
+            <meshStandardMaterial color="#1f2422" metalness={0.68} roughness={0.36} />
+          </mesh>
+          <mesh position={[0, 0.182, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.078, 12]} />
+            <meshStandardMaterial
+              color="#fff5df"
+              emissive="#ffcf78"
+              emissiveIntensity={lensEmissive}
+              toneMapped={false}
+            />
+          </mesh>
+          <pointLight
+            position={[0, 0.65, 0]}
+            color={uplightColor}
+            intensity={uplightIntensity}
+            distance={idx < 2 ? 13 : 11}
+            decay={1.8}
+            castShadow={false}
+          />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Public Component (Blender GLB Primary + Procedural Fallback)              */
 /* -------------------------------------------------------------------------- */
 
 export function PhraNakProkStatue({
@@ -1909,7 +1958,10 @@ export function PhraNakProkStatue({
     return (
       <GLBErrorBoundary fallback={fallbackNode}>
         <Suspense fallback={fallbackNode}>
-          <GLBStatue url={glbUrl} />
+          <group name="phra-nak-prok-glb-wrapper">
+            <GLBStatue url={glbUrl} />
+            <StatueUplights timeOfDay={timeOfDay} />
+          </group>
         </Suspense>
       </GLBErrorBoundary>
     );
