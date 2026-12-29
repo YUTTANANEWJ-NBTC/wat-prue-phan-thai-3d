@@ -1,0 +1,14 @@
+# Dependencies & local cache (kept on Drive G)
+node_modules/
+.npm-cache/
+.npmrc
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# TypeScript / OS
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
