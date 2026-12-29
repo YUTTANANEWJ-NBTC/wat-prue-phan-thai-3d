@@ -6,7 +6,15 @@ const BRIDGE_HALF_WIDTH = 1.55;
 const PLATFORM_HALF_WIDTH = 5.3;
 const PLATFORM_MIN_Z = -19.5;
 const PLATFORM_MAX_Z = SITE.PLATFORM.zStart; // -11.2
-const LANDING_MAX_Z = 31.5;
+
+// Outer grassy pond-perimeter bounds (keeps player safely on the flat banks, never inside the pond)
+const WORLD_MAX_X = 35.0;
+const WORLD_MIN_Z = -43.5;
+const WORLD_MAX_Z = 43.5;
+
+const POND_RIM_X = SITE.POND.width / 2 + 2.8; // 18.3
+const POND_RIM_BACK_Z = -32.8;
+const POND_RIM_FRONT_Z = SITE.STAIRS.zStart; // 29.5
 
 const PEDESTAL_CENTER_X = SITE.STATUE.x;
 const PEDESTAL_CENTER_Z = SITE.STATUE.z;
@@ -25,23 +33,45 @@ export interface GuidedTourWaypoint {
   lookAt: [number, number, number];
 }
 
-export function getWalkSurfaceY(z: number): number {
+export function isOnOuterBank(x: number, z: number): boolean {
+  return (
+    Math.abs(x) >= POND_RIM_X - 0.1 ||
+    z <= POND_RIM_BACK_Z + 0.1 ||
+    z >= POND_RIM_FRONT_Z
+  );
+}
+
+export function getWalkSurfaceY(z: number, x = 0): number {
   const { zStart, zEnd, yTop, yBottom } = SITE.STAIRS;
   const ps = SITE.PLATFORM_STAIRS;
-  if (z >= zStart) {
+
+  // Flat grassy banks surrounding all 4 sides of the pond
+  if (
+    Math.abs(x) >= POND_RIM_X - 0.2 ||
+    z <= POND_RIM_BACK_Z + 0.2 ||
+    z >= zStart
+  ) {
     return yTop;
   }
+
+  // Entry stairs descending from south bank onto bridge
   if (z > zEnd) {
     const t = (zStart - z) / (zStart - zEnd);
     return yTop + (yBottom - yTop) * t;
   }
+
+  // Bridge walkway
   if (z >= ps.zStart) {
     return SITE.BRIDGE.deckY;
   }
+
+  // 5-step connecting stairs rising +1.0 m up to elevated Buddha platform
   if (z > ps.zEnd) {
     const t = (ps.zStart - z) / (ps.zStart - ps.zEnd);
     return ps.yBottom + (ps.yTop - ps.yBottom) * t;
   }
+
+  // Raised +1.0 m sanctuary platform
   return SITE.PLATFORM.deckY;
 }
 
@@ -49,15 +79,70 @@ export function clampWalkPosition(
   rawX: number,
   rawZ: number,
   stage: 1 | 2 | 3,
-  pavedBays: number
+  pavedBays: number,
+  prevX?: number,
+  prevZ?: number
 ): ClampWalkResult {
   let x = rawX;
   let z = rawZ;
   let blockedReason: 'stage1' | 'unpaved' | undefined;
 
-  // Enforce back boundary of upper landing
-  if (z > LANDING_MAX_Z) {
-    z = LANDING_MAX_Z;
+  const wasOnBank =
+    prevX !== undefined && prevZ !== undefined
+      ? isOnOuterBank(prevX, prevZ)
+      : isOnOuterBank(rawX, rawZ);
+
+  // Case A: Player is strolling around the outer grassy pond perimeter
+  if (wasOnBank) {
+    x = Math.max(-WORLD_MAX_X, Math.min(WORLD_MAX_X, x));
+    z = Math.max(WORLD_MIN_Z, Math.min(WORLD_MAX_Z, z));
+
+    // Allow smooth entry onto the bridge ONLY through the south entry stair gateway
+    const enteringBridgeStairs =
+      z < POND_RIM_FRONT_Z &&
+      Math.abs(x) <= BRIDGE_HALF_WIDTH &&
+      (prevZ === undefined || prevZ >= POND_RIM_FRONT_Z - 0.25);
+
+    if (enteringBridgeStairs) {
+      if (stage === 1 && z < 27.6) {
+        z = 27.6;
+        blockedReason = 'stage1';
+      }
+      return blockedReason ? { x, z, blockedReason } : { x, z };
+    }
+
+    // Keep player strictly out of the pond water & sloped bank interior
+    if (
+      Math.abs(x) < POND_RIM_X &&
+      z > POND_RIM_BACK_Z &&
+      z < POND_RIM_FRONT_Z
+    ) {
+      const distLeft = x + POND_RIM_X;
+      const distRight = POND_RIM_X - x;
+      const distBack = z - POND_RIM_BACK_Z;
+      const distFront = POND_RIM_FRONT_Z - z;
+      const minDist = Math.min(distLeft, distRight, distBack, distFront);
+
+      if (minDist === distLeft) {
+        x = -POND_RIM_X;
+      } else if (minDist === distRight) {
+        x = POND_RIM_X;
+      } else if (minDist === distBack) {
+        z = POND_RIM_BACK_Z;
+      } else {
+        z = POND_RIM_FRONT_Z;
+      }
+    }
+
+    return { x, z };
+  }
+
+  // Case B: Player is on the entry stairs, bridge, connecting stairs, or elevated platform
+  if (z >= POND_RIM_FRONT_Z) {
+    // Walked smoothly back up onto the south bank!
+    x = Math.max(-WORLD_MAX_X, Math.min(WORLD_MAX_X, x));
+    z = Math.min(WORLD_MAX_Z, z);
+    return { x, z };
   }
 
   // Enforce stage-based forward boundaries
@@ -76,15 +161,14 @@ export function clampWalkPosition(
     }
   }
 
-  // Enforce front edge of platform
+  // Enforce far edge of elevated platform
   if (z < PLATFORM_MIN_Z) {
     z = PLATFORM_MIN_Z;
   }
 
-  // Enforce T-shaped walkable bounds (bridge/stairs vs. wider platform)
+  // Enforce T-shaped railing bounds (bridge/stairs vs. wider elevated platform)
   if (z >= PLATFORM_MAX_Z) {
     if (Math.abs(x) > BRIDGE_HALF_WIDTH) {
-      // Near the platform transition, push toward the nearest boundary to avoid side-snapping
       const distToPlatform = z - PLATFORM_MAX_Z;
       const distToBridgeEdge = Math.abs(x) - BRIDGE_HALF_WIDTH;
       if (stage === 3 && distToPlatform < distToBridgeEdge && distToPlatform < 0.65) {
@@ -94,10 +178,8 @@ export function clampWalkPosition(
         x = Math.sign(x) * BRIDGE_HALF_WIDTH;
       }
     }
-  } else {
-    if (Math.abs(x) > PLATFORM_HALF_WIDTH) {
-      x = Math.sign(x) * PLATFORM_HALF_WIDTH;
-    }
+  } else if (Math.abs(x) > PLATFORM_HALF_WIDTH) {
+    x = Math.sign(x) * PLATFORM_HALF_WIDTH;
   }
 
   // Smooth elliptical pedestal collision for 360-degree circumambulation
@@ -114,7 +196,6 @@ export function clampWalkPosition(
       x = PEDESTAL_CENTER_X + dx * invLen;
       z = PEDESTAL_CENTER_Z + dz * invLen;
     }
-    // Re-clamp against platform walls after push-out
     x = Math.max(-PLATFORM_HALF_WIDTH, Math.min(PLATFORM_HALF_WIDTH, x));
     z = Math.max(PLATFORM_MIN_Z, z);
   }
@@ -128,7 +209,18 @@ export function isWalkablePoint(
   stage: 1 | 2 | 3,
   pavedBays: number
 ): boolean {
-  if (z > LANDING_MAX_Z || z < PLATFORM_MIN_Z) {
+  // Check outer grassy pond bank ring (strictly excluding pond water)
+  if (
+    Math.abs(x) <= WORLD_MAX_X &&
+    z >= WORLD_MIN_Z &&
+    z <= WORLD_MAX_Z &&
+    (Math.abs(x) >= POND_RIM_X || z <= POND_RIM_BACK_Z || z >= POND_RIM_FRONT_Z)
+  ) {
+    return true;
+  }
+
+  // Check stairs / bridge / elevated platform
+  if (z > WORLD_MAX_Z || z < PLATFORM_MIN_Z) {
     return false;
   }
   if (stage === 1 && z < 27.6) {
@@ -145,23 +237,20 @@ export function isWalkablePoint(
     if (Math.abs(x) > BRIDGE_HALF_WIDTH) {
       return false;
     }
-  } else {
-    if (Math.abs(x) > PLATFORM_HALF_WIDTH) {
-      return false;
-    }
+  } else if (Math.abs(x) > PLATFORM_HALF_WIDTH) {
+    return false;
   }
+
   const nx = (x - PEDESTAL_CENTER_X) / PEDESTAL_RX;
   const nz = (z - PEDESTAL_CENTER_Z) / PEDESTAL_RZ;
   return nx * nx + nz * nz >= 1;
 }
 
 export const GUIDED_TOUR_WAYPOINTS: GuidedTourWaypoint[] = [
-  // Approach upper bank landing & descend 4 stairs
   { x: 0, z: 30.2, lookAt: [0, 5.2, -16.0] },
   { x: 0, z: 29.5, lookAt: [0, 4.4, 18.0] },
   { x: 0, z: 28.65, lookAt: [0, 3.8, 12.0] },
   { x: 0, z: 27.8, lookAt: [0, 5.0, -16.0] },
-  // Walk all 13 bays (3.0m each, from z = 27.8 down to z = -11.2)
   { x: 0, z: 24.8, lookAt: [0, 5.3, -16.0] },
   { x: 0, z: 21.8, lookAt: [0, 5.4, -16.0] },
   { x: 0, z: 18.8, lookAt: [0, 5.5, -16.0] },
@@ -175,9 +264,7 @@ export const GUIDED_TOUR_WAYPOINTS: GuidedTourWaypoint[] = [
   { x: 0, z: -5.2, lookAt: [0, 6.5, -16.0] },
   { x: 0, z: -8.2, lookAt: [0, 6.7, -16.0] },
   { x: 0, z: -9.4, lookAt: [0, 6.8, -16.0] },
-  // Ascend 5-step staircase to the +1 m elevated platform
   { x: 0, z: -10.3, lookAt: [0, 7.0, -16.0] },
   { x: 0, z: -11.2, lookAt: [0, 7.1, -16.0] },
-  // Final reverent viewpoint gazing up at Phra Nak Prok
   { x: 0, z: -11.8, lookAt: [0, 7.2, -16.0] },
 ];

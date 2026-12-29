@@ -856,7 +856,7 @@ export function BridgeAndPlatform({
       {cameraMode === 'walk' && walkTarget && (
         <mesh
           ref={targetRingRef}
-          position={[walkTarget[0], getWalkSurfaceY(walkTarget[1]) + 0.035, walkTarget[1]]}
+          position={[walkTarget[0], getWalkSurfaceY(walkTarget[1], walkTarget[0]) + 0.035, walkTarget[1]]}
           rotation={[-Math.PI / 2, 0, 0]}
         >
           <ringGeometry args={[0.26, 0.38, 28]} />

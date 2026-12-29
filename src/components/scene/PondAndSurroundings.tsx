@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { MeshReflectorMaterial } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SITE } from '@/config/siteDimensions';
 import { getConcreteBeamTexture, getWaterNormalTexture } from '@/lib/proceduralTextures';
+import { isWalkablePoint } from '@/lib/walkableSurface';
 import { HongsaLampPost } from '@/components/scene/HongsaLampPost';
 import {
   useSceneStore,
@@ -20,7 +21,7 @@ interface PondAndSurroundingsProps {
   resolvedQuality: ResolvedQuality;
 }
 
-const POND_HALF_W = SITE.POND.width / 2; // 14
+const POND_HALF_W = SITE.POND.width / 2; // 15.5
 const POND_HALF_L = SITE.POND.length / 2; // 30
 const BANK_HEIGHT = 2.15;
 
@@ -44,7 +45,7 @@ function mulberry32(seed: number) {
  * around the pond so there are zero harsh 90-degree vertical wall seams in the corners.
  */
 function buildPondEmbankmentGeometry(timeOfDay: TimeOfDay): THREE.BufferGeometry {
-  const halfW = POND_HALF_W + 0.1; // waterline inner edge ~14.1
+  const halfW = POND_HALF_W + 0.1; // waterline inner edge ~15.6
   const halfL = POND_HALF_L + 0.1; // waterline inner edge ~30.1
   const cornerR = 3.2;
   const slopeRun = 3.1; // horizontal slope distance from water edge to flat grass bank
@@ -164,12 +165,12 @@ function PondLotuses() {
     const pads: Array<{ x: number; z: number; s: number; rot: number }> = [];
     const lotuses: Array<{ x: number; z: number; s: number }> = [];
     const lotusClusters: Array<[number, number, number]> = [
-      [-10.5, 22, 12],
-      [10.2, 20, 14],
-      [-11.0, 5, 11],
-      [10.8, -2, 10],
-      [-10.4, -22, 13],
-      [10.0, -24, 13],
+      [-11.8, 22, 12],
+      [11.5, 20, 14],
+      [-12.3, 5, 11],
+      [12.1, -2, 10],
+      [-11.7, -22, 13],
+      [11.3, -24, 13],
       [-6.5, -26.5, 9],
       [6.2, -26.5, 9],
     ];
@@ -240,7 +241,21 @@ export function PondAndSurroundings({
   resolvedQuality,
 }: PondAndSurroundingsProps) {
   const cameraMode = useSceneStore((s) => s.cameraMode);
+  const pavedBays = useSceneStore((s) => s.pavedBays);
+  const setWalkTarget = useSceneStore((s) => s.setWalkTarget);
   const useWaterReflector = resolvedQuality === 'high' && cameraMode === 'orbit';
+
+  const handleBankClick = (e: ThreeEvent<MouseEvent>) => {
+    if (cameraMode !== 'walk' || e.delta > 6) return;
+    const { x, z } = e.point;
+    if (isWalkablePoint(x, z, stage, pavedBays)) {
+      e.stopPropagation();
+      setWalkTarget([x, z]);
+      if (useSceneStore.getState().autoWalk) {
+        useSceneStore.getState().setAutoWalk(false);
+      }
+    }
+  };
   const waterNormal = useMemo(() => {
     const tex = getWaterNormalTexture();
     tex.wrapS = THREE.RepeatWrapping;
@@ -277,7 +292,7 @@ export function PondAndSurroundings({
         <meshStandardMaterial color="#1f251b" roughness={1} />
       </mesh>
 
-      {/* Pond water surface (28 x 60 m + tucked bank margin) */}
+      {/* Pond water surface (31 x 60 m + tucked bank margin) */}
       <mesh
         position={[0, SITE.POND.waterLevel, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -315,25 +330,45 @@ export function PondAndSurroundings({
       </mesh>
 
       {/* Surrounding flat grassy ground terraces starting smoothly at top of embankment */}
-      <mesh position={[0, BANK_HEIGHT, 47.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[114, 28]} />
+      <mesh
+        position={[0, BANK_HEIGHT, 47.0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onClick={handleBankClick}
+      >
+        <planeGeometry args={[118, 28]} />
         <meshStandardMaterial color={grassColor} roughness={0.95} />
       </mesh>
-      <mesh position={[0, BANK_HEIGHT, -47.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[114, 28]} />
+      <mesh
+        position={[0, BANK_HEIGHT, -47.0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onClick={handleBankClick}
+      >
+        <planeGeometry args={[118, 28]} />
         <meshStandardMaterial color={grassColor} roughness={0.95} />
       </mesh>
-      <mesh position={[-37.0, BANK_HEIGHT, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh
+        position={[-38.5, BANK_HEIGHT, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onClick={handleBankClick}
+      >
         <planeGeometry args={[40, 68]} />
         <meshStandardMaterial color={grassColor} roughness={0.95} />
       </mesh>
-      <mesh position={[37.0, BANK_HEIGHT, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh
+        position={[38.5, BANK_HEIGHT, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onClick={handleBankClick}
+      >
         <planeGeometry args={[40, 68]} />
         <meshStandardMaterial color={grassColor} roughness={0.95} />
       </mesh>
 
       {/* Concrete entry plaza, abutment support & path behind the 4 steps (z > 29.4) */}
-      <mesh position={[0, BANK_HEIGHT + 0.02, 34.8]} receiveShadow>
+      <mesh position={[0, BANK_HEIGHT + 0.02, 34.8]} receiveShadow onClick={handleBankClick}>
         <boxGeometry args={[8.5, 0.08, 10.8]} />
         <meshStandardMaterial map={concreteTex} color="#cfcbc2" roughness={0.86} />
       </mesh>
@@ -350,7 +385,7 @@ export function PondAndSurroundings({
       {SHORELINE_POST_Z.map((pz, idx) => (
         <group key={`shore-pair-${pz}`}>
           {([-1, 1] as const).map((side) => {
-            const px = side * 14.35;
+            const px = side * (POND_HALF_W + 0.35);
             const castShoreLight =
               lampsLit &&
               (resolvedQuality === 'high' || (side === -1 ? idx % 2 === 0 : idx % 2 === 1));

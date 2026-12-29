@@ -12,7 +12,7 @@ export interface HotspotConfig {
 }
 
 export const SITE = {
-  POND: { width: 28, length: 60, waterLevel: 0, bedLevel: -2 },
+  POND: { width: 31, length: 60, waterLevel: 0, bedLevel: -2 },
   STAIRS: { zStart: 29.5, zEnd: 27.8, yTop: 2.15, yBottom: 1.45, width: 4.0, steps: 4 },
   BRIDGE: {
     bayCount: 13,

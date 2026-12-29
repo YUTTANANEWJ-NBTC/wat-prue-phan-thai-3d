@@ -148,7 +148,7 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
         title: 'ระยะที่ 1: โครงสร้างคานเปิด',
         short: 'ระยะ 1',
         description:
-          'งานเสาเข็ม ตอม่อ และคานคอนกรีตเสริมเหล็กกลางสระน้ำขนาด 28 × 60 ม. พร้อมบันไดทางขึ้นลง 4 ขั้นฝั่งทิศใต้',
+          'งานเสาเข็ม ตอม่อ และคานคอนกรีตเสริมเหล็กกลางสระน้ำขนาด 31 × 60 ม. พร้อมบันไดทางขึ้นลง 4 ขั้นฝั่งทิศใต้',
       },
       2: {
         title: 'ระยะที่ 2: ปูแผ่นพื้นสำเร็จรูป',
@@ -182,8 +182,8 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
       walkLabel: 'เดินชมสะพาน',
       autoWalkStart: 'นำทางอัตโนมัติ',
       autoWalkStop: 'หยุดนำทาง',
-      hintDesktop: 'ใช้ปุ่ม W A S D หรือลูกศรเพื่อเดิน และลากเมาส์เพื่อหันมอง',
-      hintMobile: 'ใช้จอยสติ๊กด้านซ้ายเพื่อเดิน หรือแตะพื้นทางเดินเพื่อย้ายจุดยืน',
+      hintDesktop: 'ใช้ W A S D / ลูกศร เดินได้ทั้งบนสะพาน ลานพระ และรอบขอบบ่อ (ลากเมาส์หันมอง)',
+      hintMobile: 'ใช้จอยซ้ายหรือแตะพื้นเพื่อเดินชมได้ทั้งบนสะพานและรอบขอบบ่อ',
       blockedStage1: 'ยังไม่สามารถเดินข้ามได้ — อยู่ในระยะที่ 1 โครงสร้างคานเปิด',
       blockedUnpaved: 'สิ้นสุดช่วงที่ปูแผ่นพื้นแล้ว — ปรับแถบช่องเพื่อดูความคืบหน้า',
       exitWalk: 'กลับโหมดหมุนชม',
@@ -218,7 +218,7 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
         'ร่วมเป็นเจ้าภาพปูแผ่นพื้นคอนกรีตสำเร็จรูปทางเดินสะพานกลางน้ำ สู่ลานประทักษิณยกพื้นสูงองค์พระพุทธปางนาคปรก 7 เศียร กลางสระน้ำวัดปรือพันไถ',
       stats: {
         pondLabel: 'ขนาดสระน้ำ',
-        pondValue: '28 × 60 ม. (ลึก 2 ม.)',
+        pondValue: '31 × 60 ม. (ลึก 2 ม.)',
         bridgeLabel: 'ทางเดินสะพาน',
         bridgeValue: '13 ช่อง × 11 แผ่น = 143 แผ่น',
         platformLabel: 'ลานฐานพระ',
@@ -306,7 +306,7 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
         title: 'Stage 1: Open Concrete Beams',
         short: 'Stage 1',
         description:
-          'Reinforced concrete piers and open beam grid across the 28 × 60 m pond, connected to the 4-step south entry stair.',
+          'Reinforced concrete piers and open beam grid across the 31 × 60 m pond, connected to the 4-step south entry stair.',
       },
       2: {
         title: 'Stage 2: Precast Concrete Planks',
@@ -340,8 +340,8 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
       walkLabel: 'Walk Bridge',
       autoWalkStart: 'Guided Tour',
       autoWalkStop: 'Stop Tour',
-      hintDesktop: 'Use W A S D or arrow keys to walk, drag to look around',
-      hintMobile: 'Use the left joystick to walk or tap the deck to move',
+      hintDesktop: 'Use W A S D / arrows to walk the bridge, platform, and all 4 pond banks (drag to look)',
+      hintMobile: 'Use left joystick or tap to walk the bridge and around the pond banks',
       blockedStage1: 'Bridge is closed in Stage 1 — open concrete beams only',
       blockedUnpaved: 'End of paved bays — adjust the bay slider to continue',
       exitWalk: 'Exit Walk Mode',
@@ -376,7 +376,7 @@ export const TRANSLATIONS: Record<Language, SiteTranslation> = {
         'Support the precast concrete walkway spanning the temple pond toward the elevated 7-headed Naga Buddha statue (Phra Nak Prok), surrounded by serene pond waters and greenery.',
       stats: {
         pondLabel: 'Pond Dimensions',
-        pondValue: '28 × 60 m (2 m depth)',
+        pondValue: '31 × 60 m (2 m depth)',
         bridgeLabel: 'Walkway Bridge',
         bridgeValue: '13 bays × 11 planks = 143 planks',
         platformLabel: 'Statue Platform',

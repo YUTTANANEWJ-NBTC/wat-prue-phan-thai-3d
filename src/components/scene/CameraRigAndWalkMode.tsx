@@ -11,12 +11,14 @@ import {
   GUIDED_TOUR_WAYPOINTS,
   clampWalkPosition,
   getWalkSurfaceY,
+  isOnOuterBank,
 } from '@/lib/walkableSurface';
 import { useSceneStore, type CameraPreset } from '@/store/useSceneStore';
 
 const WALK_START_X = 0;
 const WALK_START_Z = 29.8;
-const WALK_SPEED = 3.1;
+const WALK_SPEED = 3.3;
+const BANK_WALK_SPEED = 4.8;
 const TOUR_SPEED = 2.65;
 const BOB_AMPLITUDE = 0.028;
 const BOB_FREQUENCY = 8.2;
@@ -163,7 +165,7 @@ export function CameraRigAndWalkMode() {
       useSceneStore.getState().setWalkTarget(null);
       useSceneStore.getState().setWalkHint(null);
 
-      const startY = getWalkSurfaceY(WALK_START_Z) + EYE_HEIGHT;
+      const startY = getWalkSurfaceY(WALK_START_Z, WALK_START_X) + EYE_HEIGHT;
       camera.position.set(WALK_START_X, startY, WALK_START_Z);
       lookEuler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
       camera.quaternion.setFromEuler(lookEuler.current);
@@ -402,6 +404,8 @@ export function CameraRigAndWalkMode() {
 
     const inputMag = Math.hypot(moveForward, moveRight);
 
+    const activeWalkSpeed = isOnOuterBank(curX, curZ) ? BANK_WALK_SPEED : WALK_SPEED;
+
     if (inputMag > 0.05) {
       const normF = moveForward / Math.max(1, inputMag);
       const normR = moveRight / Math.max(1, inputMag);
@@ -410,7 +414,7 @@ export function CameraRigAndWalkMode() {
       const rightX = Math.cos(yawRef.current);
       const rightZ = -Math.sin(yawRef.current);
 
-      const speed = WALK_SPEED * Math.min(1, inputMag);
+      const speed = activeWalkSpeed * Math.min(1, inputMag);
       nextX = curX + (forwardX * normF + rightX * normR) * speed * dt;
       nextZ = curZ + (forwardZ * normF + rightZ * normR) * speed * dt;
       moving = true;
@@ -438,7 +442,7 @@ export function CameraRigAndWalkMode() {
 
         // Smoothly aim toward waypoint lookAt + user drag offset
         const lx = wp.lookAt[0] - curX;
-        const ly = wp.lookAt[1] - (getWalkSurfaceY(curZ) + EYE_HEIGHT);
+        const ly = wp.lookAt[1] - (getWalkSurfaceY(curZ, curX) + EYE_HEIGHT);
         const lz = wp.lookAt[2] - curZ;
         const targetYaw = Math.atan2(-lx, -lz);
         const horizDist = Math.hypot(lx, lz);
@@ -461,15 +465,15 @@ export function CameraRigAndWalkMode() {
       if (dist < 0.2) {
         state.setWalkTarget(null);
       } else {
-        const step = Math.min(dist, WALK_SPEED * dt);
+        const step = Math.min(dist, activeWalkSpeed * dt);
         nextX = curX + (dx / dist) * step;
         nextZ = curZ + (dz / dist) * step;
         moving = true;
       }
     }
 
-    // Apply boundary & stage clamping
-    const clamped = clampWalkPosition(nextX, nextZ, stage, pavedBays);
+    // Apply pond-rim / railing / stage clamping (passing previous position for seamless transitions)
+    const clamped = clampWalkPosition(nextX, nextZ, stage, pavedBays, curX, curZ);
     if (clamped.blockedReason) {
       showBlockedHint(clamped.blockedReason);
       if (state.autoWalk) state.setAutoWalk(false);
@@ -477,6 +481,10 @@ export function CameraRigAndWalkMode() {
       if (Math.hypot(clamped.x - curX, clamped.z - curZ) < 0.002) {
         moving = false;
       }
+    } else if (state.walkTarget && Math.hypot(clamped.x - curX, clamped.z - curZ) < 0.002) {
+      // Clear unreachable tap-to-walk target so player stops bobbing against the pond rim
+      state.setWalkTarget(null);
+      moving = false;
     }
 
     walkPosRef.current.x = clamped.x;
@@ -493,7 +501,7 @@ export function CameraRigAndWalkMode() {
     }
 
     const bobOffset = Math.sin(bobPhaseRef.current) * bobAmpRef.current;
-    const desiredY = getWalkSurfaceY(clamped.z) + EYE_HEIGHT + bobOffset;
+    const desiredY = getWalkSurfaceY(clamped.z, clamped.x) + EYE_HEIGHT + bobOffset;
 
     targetVec.current.set(clamped.x, desiredY, clamped.z);
     const posAlpha = 1 - Math.exp(-16 * dt);
